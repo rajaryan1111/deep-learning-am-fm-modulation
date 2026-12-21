@@ -46,7 +46,8 @@ def preprocess_waveform(samples: np.ndarray | list[float], target_length: int) -
     return normalize_waveform(resample_waveform(array, target_length))
 
 
-def generate_signal(mode: SignalMode, params: SignalParams, sample_length: int, sample_rate: int) -> np.ndarray:
+def generate_signal(mode: SignalMode, params: SignalParams, sample_length: int, sample_rate: int,
+                    *, rng: np.random.Generator | None = None) -> np.ndarray:
     time = np.arange(sample_length, dtype=np.float32) / float(sample_rate)
     message = params.message_amplitude * np.cos(2 * math.pi * params.message_frequency * time + params.phase)
 
@@ -64,7 +65,8 @@ def generate_signal(mode: SignalMode, params: SignalParams, sample_length: int, 
         modulated = params.carrier_amplitude * np.cos(2 * math.pi * params.carrier_frequency * time + phase_term)
 
     if params.noise_level > 0:
-        noise = np.random.normal(loc=0.0, scale=params.noise_level, size=sample_length).astype(np.float32)
+        normal = np.random.normal if rng is None else rng.normal
+        noise = normal(loc=0.0, scale=params.noise_level, size=sample_length).astype(np.float32)
         modulated = modulated + noise
 
     _ = message  # Preserved for future demodulation/inspection extensions.
