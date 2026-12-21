@@ -3,9 +3,12 @@ from __future__ import annotations
 from io import StringIO
 import csv
 
+import numpy as np
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.schemas import TrainRequest
+from app.services.dataset import build_synthetic_arrays
 
 
 client = TestClient(app)
@@ -20,7 +23,19 @@ def build_csv_bytes() -> bytes:
     return buffer.getvalue().encode("utf-8")
 
 
+def test_synthetic_seed() -> None:
+    request = TrainRequest(seed=42, samples_per_class=20)
+    features, labels = build_synthetic_arrays(request)
+    repeat, repeat_labels = build_synthetic_arrays(request)
+    np.testing.assert_array_equal(features, repeat)
+    np.testing.assert_array_equal(labels, repeat_labels)
+    np.testing.assert_array_equal(np.bincount(labels), [20, 20, 20])
+    other, _ = build_synthetic_arrays(TrainRequest(seed=43, samples_per_class=20))
+    assert not np.array_equal(features, other)
+
+
 def main() -> None:
+    test_synthetic_seed()
     root = client.get("/")
     assert root.status_code == 200, root.text
 
